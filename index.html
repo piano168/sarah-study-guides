@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Hub — Study Guides</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Jost:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f0fa;
+  --bg2: #ede6f6;
+  --bg3: #e8dff5;
+  --surface: #ffffff;
+  --surface2: #f8f4fd;
+  --border: rgba(160,120,210,0.13);
+  --border2: rgba(160,120,210,0.22);
+  --text: #2a1a40;
+  --text2: #5a4070;
+  --text3: #9a80b8;
+
+  /* Category accents */
+  --cmus: #9040d0;
+  --cmus-l: rgba(144,64,208,0.1);
+  --cmus-ll: rgba(144,64,208,0.05);
+  --cmus-glow: rgba(144,64,208,0.18);
+
+  --grade8: #d04080;
+  --grade8-l: rgba(208,64,128,0.1);
+  --grade8-ll: rgba(208,64,128,0.05);
+  --grade8-glow: rgba(208,64,128,0.18);
+
+  --amus: #20a090;
+  --amus-l: rgba(32,160,144,0.1);
+  --amus-ll: rgba(32,160,144,0.05);
+  --amus-glow: rgba(32,160,144,0.18);
+
+  --grade6: #c07820;
+  --grade6-l: rgba(192,120,32,0.1);
+  --grade6-ll: rgba(192,120,32,0.05);
+
+  --grade7: #3070c0;
+  --grade7-l: rgba(48,112,192,0.1);
+  --grade7-ll: rgba(48,112,192,0.05);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Jost', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* ── AMBIENT GLOW ── */
+.ambient {
+  position: fixed; pointer-events: none; z-index: 0;
+  border-radius: 50%; filter: blur(150px); opacity: 0.28;
+}
+.ambient-1 { width: 700px; height: 700px; top: -250px; left: -250px; background: #d0a0ff; }
+.ambient-2 { width: 600px; height: 600px; bottom: -200px; right: -200px; background: #ffb0cc; }
+.ambient-3 { width: 500px; height: 500px; top: 35%; left: 38%; background: #a0e8e0; opacity: 0.18; }
+
+/* ── HEADER ── */
+header {
+  position: relative; z-index: 10;
+  padding: 60px 48px 48px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+  flex-wrap: wrap;
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(12px);
+}
+.header-left {}
+.header-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 10px;
+}
+.header-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700; line-height: 1.1;
+  background: linear-gradient(135deg, var(--text) 0%, var(--text2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header-title em {
+  font-style: italic;
+  background: linear-gradient(135deg, var(--cmus), var(--grade8));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header-sub {
+  font-size: 0.88rem; color: var(--text3); margin-top: 10px; font-weight: 300;
+}
+.header-stats {
+  display: flex; gap: 24px; flex-wrap: wrap;
+}
+.stat-chip {
+  text-align: center; padding: 12px 20px;
+  background: rgba(255,255,255,0.8); border-radius: 14px; border: 1px solid var(--border2);
+  box-shadow: 0 2px 12px rgba(160,120,210,0.1);
+}
+.stat-chip .num {
+  font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 700;
+  line-height: 1;
+}
+.stat-chip .lbl {
+  font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--text3); margin-top: 4px;
+}
+.stat-chip.c1 .num { color: var(--cmus); }
+.stat-chip.c2 .num { color: var(--grade8); }
+.stat-chip.c3 .num { color: var(--amus); }
+
+/* ── FILTER NAV ── */
+.filter-nav {
+  position: relative; z-index: 10;
+  display: flex; gap: 8px; padding: 20px 48px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(8px);
+}
+.filter-btn {
+  padding: 7px 18px; border-radius: 50px;
+  border: 1px solid var(--border2);
+  background: transparent; color: var(--text3);
+  font-family: 'Jost', sans-serif; font-size: 0.8rem; font-weight: 500;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+}
+.filter-btn:hover { color: var(--text); border-color: var(--border2); background: var(--surface); }
+.filter-btn.active { color: #fff; border-color: transparent; }
+.filter-btn.active.f-all { background: linear-gradient(135deg, var(--cmus), var(--grade8)); }
+.filter-btn.active.f-cmus { background: var(--cmus); }
+.filter-btn.active.f-8th { background: var(--grade8); }
+.filter-btn.active.f-amus { background: var(--amus); }
+.filter-btn.active.f-6th { background: var(--grade6); }
+.filter-btn.active.f-7th { background: var(--grade7); }
+
+/* ── MAIN GRID ── */
+main {
+  position: relative; z-index: 10;
+  padding: 48px;
+  display: flex; flex-direction: column; gap: 56px;
+}
+
+/* ── SECTION ── */
+.section-block {}
+.section-header {
+  display: flex; align-items: center; gap: 16px; margin-bottom: 28px;
+}
+.section-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 16px; border-radius: 50px; font-size: 0.7rem;
+  font-family: 'DM Mono', monospace; letter-spacing: 2px; text-transform: uppercase;
+  font-weight: 400;
+}
+.section-pill.cmus { background: var(--cmus-l); color: var(--cmus); border: 1px solid rgba(192,96,240,0.25); }
+.section-pill.grade8 { background: var(--grade8-l); color: var(--grade8); border: 1px solid rgba(240,96,144,0.25); }
+.section-pill.amus { background: var(--amus-l); color: var(--amus); border: 1px solid rgba(64,192,176,0.25); }
+.section-pill.grade6 { background: var(--grade6-l); color: var(--grade6); border: 1px solid rgba(240,160,48,0.25); }
+.section-pill.grade7 { background: var(--grade7-l); color: var(--grade7); border: 1px solid rgba(96,160,240,0.25); }
+.section-name {
+  font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 700;
+  color: var(--text);
+}
+.section-line {
+  flex: 1; height: 1px; background: var(--border);
+}
+.section-count {
+  font-family: 'DM Mono', monospace; font-size: 0.68rem; letter-spacing: 1px;
+  color: var(--text3);
+}
+
+/* ── STUDENT CARDS GRID ── */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* ── STUDENT CARD ── */
+.card {
+  background: rgba(255,255,255,0.85);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s ease, border-color 0.25s ease;
+  text-decoration: none;
+  display: block;
+  position: relative;
+  box-shadow: 0 2px 16px rgba(160,120,210,0.08);
+}
+.card:hover {
+  transform: translateY(-4px) scale(1.01);
+}
+.card.cmus:hover { box-shadow: 0 20px 60px var(--cmus-glow); border-color: rgba(192,96,240,0.35); }
+.card.grade8:hover { box-shadow: 0 20px 60px var(--grade8-glow); border-color: rgba(240,96,144,0.35); }
+.card.amus:hover { box-shadow: 0 20px 60px var(--amus-glow); border-color: rgba(64,192,176,0.25); }
+.card.grade6:hover { box-shadow: 0 20px 40px rgba(240,160,48,0.2); border-color: rgba(240,160,48,0.3); }
+.card.grade7:hover { box-shadow: 0 20px 40px rgba(96,160,240,0.2); border-color: rgba(96,160,240,0.3); }
+
+/* Card top stripe */
+.card-stripe {
+  height: 3px; width: 100%;
+}
+.card.cmus .card-stripe { background: linear-gradient(90deg, var(--cmus), #8040c0); }
+.card.grade8 .card-stripe { background: linear-gradient(90deg, var(--grade8), #c040a0); }
+.card.amus .card-stripe { background: linear-gradient(90deg, var(--amus), #2090a0); }
+.card.grade6 .card-stripe { background: linear-gradient(90deg, var(--grade6), #c07020); }
+.card.grade7 .card-stripe { background: linear-gradient(90deg, var(--grade7), #4060d0); }
+
+.card-inner { padding: 22px 24px 20px; }
+
+.card-avatar {
+  width: 52px; height: 52px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem; margin-bottom: 14px;
+  position: relative;
+}
+.card.cmus .card-avatar { background: var(--cmus-l); }
+.card.grade8 .card-avatar { background: var(--grade8-l); }
+.card.amus .card-avatar { background: var(--amus-l); }
+.card.grade6 .card-avatar { background: var(--grade6-l); }
+.card.grade7 .card-avatar { background: var(--grade7-l); }
+
+.card-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem; font-weight: 700; color: var(--text);
+  margin-bottom: 4px;
+}
+.card-grade {
+  font-family: 'DM Mono', monospace; font-size: 0.62rem;
+  letter-spacing: 1.5px; text-transform: uppercase;
+}
+.card.cmus .card-grade { color: var(--cmus); }
+.card.grade8 .card-grade { color: var(--grade8); }
+.card.amus .card-grade { color: var(--amus); }
+.card.grade6 .card-grade { color: var(--grade6); }
+.card.grade7 .card-grade { color: var(--grade7); }
+
+.card-pieces {
+  margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 5px;
+}
+.piece-tag {
+  font-size: 0.76rem; color: var(--text3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-weight: 300;
+}
+.piece-tag strong { color: var(--text2); font-weight: 500; }
+
+.card-arrow {
+  position: absolute; bottom: 20px; right: 20px;
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; transition: all 0.2s;
+  opacity: 0; transform: translateX(-6px);
+}
+.card.cmus .card-arrow { background: var(--cmus-l); color: var(--cmus); }
+.card.grade8 .card-arrow { background: var(--grade8-l); color: var(--grade8); }
+.card.amus .card-arrow { background: var(--amus-l); color: var(--amus); }
+.card.grade6 .card-arrow { background: var(--grade6-l); color: var(--grade6); }
+.card.grade7 .card-arrow { background: var(--grade7-l); color: var(--grade7); }
+.card:hover .card-arrow { opacity: 1; transform: translateX(0); }
+
+/* ── HIDDEN ── */
+.section-block.hidden { display: none; }
+.card.hidden { display: none; }
+
+/* ── FOOTER ── */
+footer {
+  position: relative; z-index: 10;
+  text-align: center; padding: 32px;
+  border-top: 1px solid var(--border);
+  color: var(--text3);
+  font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 1.5px;
+  background: rgba(255,255,255,0.4);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 700px) {
+  header { padding: 36px 24px 28px; }
+  .filter-nav { padding: 16px 24px; }
+  main { padding: 28px 24px; gap: 40px; }
+  .cards-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+}
+@media (max-width: 480px) {
+  .cards-grid { grid-template-columns: 1fr; }
+  .header-stats { gap: 10px; }
+}
+
+/* ── FADE IN ANIMATION ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.section-block { animation: fadeUp 0.5s ease both; }
+.section-block:nth-child(1) { animation-delay: 0.05s; }
+.section-block:nth-child(2) { animation-delay: 0.12s; }
+.section-block:nth-child(3) { animation-delay: 0.19s; }
+.section-block:nth-child(4) { animation-delay: 0.26s; }
+.section-block:nth-child(5) { animation-delay: 0.33s; }
+.card { animation: fadeUp 0.4s ease both; }
+</style>
+</head>
+<body>
+
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+<div class="ambient ambient-3"></div>
+
+<header>
+  <div class="header-left">
+    <div class="header-eyebrow">🎵 Piano Studio</div>
+    <h1 class="header-title">Student <em>Study Hub</em></h1>
+    <p class="header-sub">All study guides in one place — click any card to open</p>
+  </div>
+  <div class="header-stats">
+    <div class="stat-chip c3">
+      <div class="num">7</div>
+      <div class="lbl">Gr. 6–8</div>
+    </div>
+    <div class="stat-chip c1">
+      <div class="num">5</div>
+      <div class="lbl">CMus</div>
+    </div>
+    <div class="stat-chip c2">
+      <div class="num">2</div>
+      <div class="lbl">AMus</div>
+    </div>
+  </div>
+</header>
+
+<nav class="filter-nav">
+  <button class="filter-btn active f-all" onclick="filterCards('all', this)">All Students</button>
+  <button class="filter-btn f-6th" onclick="filterCards('grade6', this)">📖 Grade 6</button>
+  <button class="filter-btn f-7th" onclick="filterCards('grade7', this)">📘 Grade 7</button>
+  <button class="filter-btn f-8th" onclick="filterCards('grade8', this)">🎹 Grade 8</button>
+  <button class="filter-btn f-cmus" onclick="filterCards('cmus', this)">🎓 CMus</button>
+  <button class="filter-btn f-amus" onclick="filterCards('amus', this)">🌟 AMus</button>
+</nav>
+
+<main>
+
+  <!-- ── 6TH GRADE ── -->
+  <div class="section-block" data-category="grade6" id="sec-grade6">
+    <div class="section-header">
+      <span class="section-pill grade6">📖 Grade 6</span>
+      <span class="section-name">6th Grade</span>
+      <div class="section-line"></div>
+      <span class="section-count">1 student</span>
+    </div>
+    <div class="cards-grid">
+
+      <a class="card grade6" href="https://nicole-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🌼</div>
+          <div class="card-name">Nicole</div>
+          <div class="card-grade">Grade 6 · Piano</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Daquin — Le coucou (Rondo ABACA, E minor)</div>
+            <div class="piece-tag"><strong>B</strong> Eberl — Allegro Op. 5 (C major, Binary)</div>
+            <div class="piece-tag"><strong>C</strong> Alfred Hill — Berceuse (D♭ major, Ternary)</div>
+            <div class="piece-tag"><strong>D</strong> Miriam Hyde — Woodland Sketch (E minor)</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── 7TH GRADE ── -->
+  <div class="section-block" data-category="grade7" id="sec-grade7">
+    <div class="section-header">
+      <span class="section-pill grade7">📘 Grade 7</span>
+      <span class="section-name">7th Grade</span>
+      <div class="section-line"></div>
+      <span class="section-count">1 student</span>
+    </div>
+    <div class="cards-grid">
+
+      <a class="card grade7" href="https://jayden-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎯</div>
+          <div class="card-name">Jayden</div>
+          <div class="card-grade">Grade 7 · Piano</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Cimarosa — Sonata in A major (Binary, 6/8)</div>
+            <div class="piece-tag"><strong>B</strong> Haydn — Allegro, Sonata Hob. XVI:24</div>
+            <div class="piece-tag"><strong>C</strong> de Séverac — Boîte à musique (B♭ major)</div>
+            <div class="piece-tag"><strong>D</strong> Takács — Merry Andrew (D major, Bitonality)</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── GRADE 8 ── -->
+  <div class="section-block" data-category="grade8" id="sec-grade8">
+    <div class="section-header">
+      <span class="section-pill grade8">🎹 Grade 8</span>
+      <span class="section-name">8th Grade</span>
+      <div class="section-line"></div>
+      <span class="section-count">5 students</span>
+    </div>
+    <div class="cards-grid">
+
+      <a class="card grade8" href="https://matthew-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🌿</div>
+          <div class="card-name">Matthew</div>
+          <div class="card-grade">Grade 8 · Piano Series 19</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Bach — Fantasia from BWV 906</div>
+            <div class="piece-tag"><strong>B</strong> Mozart — Allegro, 1st mvt Sonata K 281</div>
+            <div class="piece-tag"><strong>C</strong> Coleridge-Taylor — Andante Op. 71</div>
+            <div class="piece-tag"><strong>D</strong> Boulanger — Cortège (Trois morceaux)</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card grade8" href="https://2c75077b.keddie-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🌸</div>
+          <div class="card-name">Keddie</div>
+          <div class="card-grade">Grade 8 · Piano Series 19</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Bach — Fantasia BWV 906</div>
+            <div class="piece-tag"><strong>B</strong> Galuppi — Allegro, Sonata T 12</div>
+            <div class="piece-tag"><strong>C</strong> C. Schumann — Un poco agitato Op. 15 No. 2</div>
+            <div class="piece-tag"><strong>D</strong> Brewster-Jones — Rosella's Wooing No. 28</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card grade8" href="https://joshua-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎼</div>
+          <div class="card-name">Joshua</div>
+          <div class="card-grade">Grade 8 · Piano Series 19</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Scarlatti — Sonata in A major</div>
+            <div class="piece-tag"><strong>B</strong> Haydn — Moderato, Sonata Hob. XVI:44</div>
+            <div class="piece-tag"><strong>C</strong> Sibelius — Romance Op. 24 No. 9</div>
+            <div class="piece-tag"><strong>D</strong> Nazareth — Odeon</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card grade8" href="https://katherine-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎵</div>
+          <div class="card-name">Katherine</div>
+          <div class="card-grade">Grade 8 · Piano Series 19</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Chopin — Étude No. 1, Trois nouvelles études</div>
+            <div class="piece-tag"><strong>B</strong> Clementi — Allegro con brio, Sonata No. 2 Op. 24</div>
+            <div class="piece-tag"><strong>C</strong> Mendelssohn — Presto agitato, WoO 19</div>
+            <div class="piece-tag"><strong>D</strong> Boulanger — Cortège (Trois morceaux)</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card grade8" href="https://tristan-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎹</div>
+          <div class="card-name">Tristan</div>
+          <div class="card-grade">Grade 8 · Piano Series 19</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>A</strong> Jensen — Andante con sentimento, Op. 32 No. 7</div>
+            <div class="piece-tag"><strong>B</strong> Haydn — Allegro moderato, Sonata in E major Hob. XVI:22</div>
+            <div class="piece-tag"><strong>C</strong> MacDowell — Hexentanz, Op. 17 No. 2</div>
+            <div class="piece-tag"><strong>D</strong> Turina — Sacro-monte, Op. 55 No. 5</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── CMUS ── -->
+  <div class="section-block" data-category="cmus" id="sec-cmus">
+    <div class="section-header">
+      <span class="section-pill cmus">🎓 CMus</span>
+      <span class="section-name">Certificate of Music</span>
+      <div class="section-line"></div>
+      <span class="section-count">5 students</span>
+    </div>
+    <div class="cards-grid">
+
+      <a class="card cmus" href="https://derek-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎼</div>
+          <div class="card-name">Derek</div>
+          <div class="card-grade">CP · Certificate of Performance</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> Debussy — La plus que lente</div>
+            <div class="piece-tag"><strong>2</strong> Beethoven — Rondo in G major Op. 51 No. 2</div>
+            <div class="piece-tag"><strong>3</strong> Chopin — Polonaise in A major Op. 40 No. 1</div>
+            <div class="piece-tag"><strong>4</strong> MacDowell — Scherzino Op. 39 No. 11</div>
+            <div class="piece-tag"><strong>5</strong> Kerin Bailey — Drowsy Bees and Butterfly</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card cmus" href="https://jason-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎵</div>
+          <div class="card-name">Jason</div>
+          <div class="card-grade">CP · Certificate of Performance</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> Handel — Capriccio in F major HWV 481</div>
+            <div class="piece-tag"><strong>2</strong> Beethoven — Sonata in G major Op. 79</div>
+            <div class="piece-tag"><strong>3</strong> Debussy — Rêverie</div>
+            <div class="piece-tag"><strong>4</strong> Mirrie Hill — The Leafy Lanes of Kent</div>
+            <div class="piece-tag"><strong>5</strong> Khachaturian — Toccata</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card cmus" href="https://isabella-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🌺</div>
+          <div class="card-name">Isabella</div>
+          <div class="card-grade">CMus · Certificate of Music</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> Handel — Capriccio in F major HWV 481</div>
+            <div class="piece-tag"><strong>2</strong> Mozart — Sonata in E♭ major K. 282</div>
+            <div class="piece-tag"><strong>3</strong> Grieg — Wedding Day at Troldhaugen Op. 65 No. 6</div>
+            <div class="piece-tag"><strong>4</strong> Debussy — Rêverie</div>
+            <div class="piece-tag"><strong>5</strong> Frank Bridge — Valse Capricieuse</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card cmus" href="https://fiona-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎀</div>
+          <div class="card-name">Fiona</div>
+          <div class="card-grade">CMus · Certificate of Music</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> Ginastera — Danzas Argentinas Op. 2</div>
+            <div class="piece-tag"><strong>2</strong> Mirrie Hill — The Leafy Lanes of Kent</div>
+            <div class="piece-tag"><strong>3</strong> Mozart — Sonata in C major K. 545</div>
+            <div class="piece-tag"><strong>4</strong> Grieg — Wedding Day at Troldhaugen</div>
+            <div class="piece-tag"><strong>5</strong> Cramer — Study No. 21 in G major</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card cmus" href="https://max-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎻</div>
+          <div class="card-name">Max</div>
+          <div class="card-grade">CMus · Certificate of Music</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> Handel — Capriccio in F major HWV 481</div>
+            <div class="piece-tag"><strong>2</strong> Haydn — Sonata in C Hob. XVI:48</div>
+            <div class="piece-tag"><strong>3</strong> Liszt — Liebestraum No. 3 in A♭ major</div>
+            <div class="piece-tag"><strong>4</strong> Khachaturian — Toccata</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── AMus ── -->
+  <div class="section-block" data-category="amus" id="sec-amus">
+    <div class="section-header">
+      <span class="section-pill amus">🌟 AMus</span>
+      <span class="section-name">Associate of Music</span>
+      <div class="section-line"></div>
+      <span class="section-count">2 students</span>
+    </div>
+    <div class="cards-grid">
+
+      <a class="card amus" href="https://judy-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🎹</div>
+          <div class="card-name">Judy</div>
+          <div class="card-grade">AMus · Associate of Music</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> J.S. Bach — Prelude &amp; Fugue in A minor BWV 889</div>
+            <div class="piece-tag"><strong>2</strong> Brahms — Intermezzo in A major Op. 118 No. 2</div>
+            <div class="piece-tag"><strong>3</strong> Mozart — Sonata in F major K. 332</div>
+            <div class="piece-tag"><strong>4</strong> Ginastera — Criolla Op. 6 No. 3</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="card amus" href="https://amy-study-guide.pages.dev/" target="_blank">
+        <div class="card-stripe"></div>
+        <div class="card-inner">
+          <div class="card-avatar">🌷</div>
+          <div class="card-name">Amy</div>
+          <div class="card-grade">AMus · Associate of Music</div>
+          <div class="card-pieces">
+            <div class="piece-tag"><strong>1</strong> J.S. Bach — Prelude &amp; Fugue in D minor BWV 875</div>
+            <div class="piece-tag"><strong>2</strong> Brahms — Intermezzo in A major Op. 118 No. 2</div>
+            <div class="piece-tag"><strong>3</strong> Jane Hammond — Anywhere (2005)</div>
+            <div class="piece-tag"><strong>4</strong> Debussy — "General Lavine" — eccentric</div>
+            <div class="piece-tag"><strong>5</strong> Haydn — Sonata in F major Hob. XVI:23</div>
+          </div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Piano Studio · Study Hub · All guides open in a new tab
+</footer>
+
+<script>
+function filterCards(cat, clickedBtn) {
+  // Update button states
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  clickedBtn.classList.add('active');
+
+  const sections = document.querySelectorAll('.section-block');
+  if (cat === 'all') {
+    sections.forEach(s => s.classList.remove('hidden'));
+  } else {
+    sections.forEach(s => {
+      if (s.dataset.category === cat) {
+        s.classList.remove('hidden');
+      } else {
+        s.classList.add('hidden');
+      }
+    });
+  }
+}
+</script>
+
+</body>
+</html>
